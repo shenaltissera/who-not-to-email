@@ -2,7 +2,7 @@
 
 Most marketing models predict who will buy. But many of those people would have bought anyway. I used a real randomised test on 64,000 customers to find who an email actually *changes*, and compared uplift models with normal targeting and with a one-line rule.
 
-**The uplift model kept 86% of the extra visits while emailing half the list. A normal "likely to visit" model kept 58%. But the uplift model didn't beat one simple rule: send the women's email to people who have bought womenswear.**
+**For the women's email, the uplift model kept 82% of the extra visits while emailing half the list (average of 40 random splits). A normal "likely to visit" model kept 58%. But the uplift model didn't beat one simple rule, which kept 81%: send the women's email to people who have bought womenswear.**
 
 ![Extra visits by past purchase](images/uplift_by_buyer.png)
 
@@ -12,7 +12,7 @@ Every unnecessary email uses up some of a customer's patience. Knowing who respo
 
 ## Results
 
-All numbers are from 32,000 test customers the models never saw.
+The tables use 32,000 test customers the models never saw. The repeated-split results come after them.
 
 **Who responds?** Extra visits per 100 emails, with 95% intervals.
 
@@ -32,9 +32,29 @@ All numbers are from 32,000 test customers the models never saw.
 
 - **Women's email:** the uplift model clearly beats the response model (+5.05, interval 1.68 to 8.54). It doesn't beat the rule (-0.90, interval -2.70 to 0.95).
 - **Men's email:** the uplift model is no better than random. This email works on almost everyone, so there is little to learn.
-- **Best action:** the men's email to everyone gets 18.3 visits per 100 customers. The model's mix of emails gets 18.7, but that gap could be noise (+0.41, interval -0.10 to 0.92).
+- **Best action:** the men's email to everyone gets 18.3 visits per 100 customers. The model's mix of emails gets 18.7, but that gap could be noise (+0.41, interval -0.10 to 0.92), and it shrinks to +0.08 on average over 40 splits.
 
 ![Targeting curves](images/targeting_curves.png)
+
+**Was it a lucky split?** Partly. I repeated the whole train-and-test process on 40 random splits:
+
+| Women's email, emailing half the list | Average uplift kept | Range over splits |
+|---|---|---|
+| Uplift model | 82% | 74% to 91% |
+| One-line rule | 81% | 71% to 87% |
+| Response model | 58% | 51% to 65% |
+
+The first split gave the uplift model 86%, so the average is the fairer number. The uplift model beat the response model in all 40 splits. The splits share customers, so the range is not a confidence interval.
+
+## Demo
+
+```bash
+streamlit run app.py
+```
+
+Choose an email and a list size to see how many extra visits each method keeps, or describe one customer and see which email is predicted to suit them.
+
+![Demo app](images/demo.jpg)
 
 ## Approach
 
@@ -44,6 +64,7 @@ All numbers are from 32,000 test customers the models never saw.
 4. **Score with Qini curves**, using bootstrap intervals on the *differences* between methods.
 5. **Score whole policies** (no email, women's or men's) using the random assignment.
 6. **Check the test's power** on simulated data. It spots a policy gain of 1.5 visits per 100 almost every time, but a gain of 0.5 only 29% of the time. So a small benefit from personalising isn't ruled out.
+7. **Repeat on 40 random splits** to see how much the answer depends on luck.
 
 ## Limitations
 
@@ -51,7 +72,7 @@ All numbers are from 32,000 test customers the models never saw.
 - Models learn from visits, because under 1% of customers bought anything. Most of the spend results by group are too noisy to settle.
 - There is no data on unsubscribes or email fatigue, the main reasons to leave someone alone.
 - I saw average results by buyer type on the full data before splitting it, so the simple rule wasn't chosen blind.
-- Intervals don't cover the luck of the training sample or of the single random split.
+- The intervals in the tables don't cover the luck of the training sample. The 40 splits show part of it.
 
 ## Data
 
@@ -61,7 +82,14 @@ All numbers are from 32,000 test customers the models never saw.
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook analysis.ipynb
+jupyter notebook analysis.ipynb   # full analysis, about 3 minutes
+streamlit run app.py             # demo
+pytest                           # tests on simulated data with known answers
 ```
 
-It runs in about a minute on a laptop.
+| File | What it does |
+|---|---|
+| `analysis.ipynb` | The full study |
+| `uplift.py` | Data loading, learners and metrics |
+| `app.py` | Demo app |
+| `test_uplift.py` | Checks that the learners and metrics recover known effects |
